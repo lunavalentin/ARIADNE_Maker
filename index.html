@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ARIADNE Maker</title>
 <meta name="description" content="Prepare the data files of an ARIADNE listening map: plan, impulse-response positions, paths, barriers and source-receiver links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500&display=swap">
 <link rel="stylesheet" href="maker.css">
 </head>
 <body>
@@ -18,6 +21,7 @@
     <button type="button" id="btnCsv" title="Import impulse-response positions from a CSV file">Import CSV</button>
     <button type="button" id="btnJson" title="Open irs.json, paths.json and barriers.json">Open JSON</button>
     <button type="button" id="btnExport" class="primary" title="Export irs.json, paths.json and barriers.json">Export JSON</button>
+    <button type="button" id="btnPreview" title="Open this map in the ARIADNE engine, in a new tab (nothing is uploaded)">Preview in ARIADNE</button>
     <button type="button" id="btnExample" title="Load the fictional example plan and CSV">Example</button>
     <button type="button" id="btnHelp" aria-expanded="false" aria-controls="help">Help</button>
   </nav>
@@ -34,6 +38,7 @@
     <button type="button" role="radio" data-tool="BARRIER" title="Barrier (B)"><b>B</b> Barrier</button>
     <button type="button" role="radio" data-tool="NODE" title="Node (N)"><b>N</b> Node</button>
     <button type="button" role="radio" data-tool="IR_LINK" title="IR link (L)"><b>L</b> IR link</button>
+    <button type="button" role="radio" data-tool="SCALE" title="Scale: trace a length you know (M)"><b>M</b> Scale</button>
   </div>
   <div class="view">
     <button type="button" id="btnUndo" title="Undo (Cmd/Ctrl+Z)" aria-label="Undo">↶</button>
@@ -55,6 +60,11 @@
     <div class="hint" id="hint" aria-live="polite"></div>
   </div>
   <aside class="side">
+    <section class="props" id="planSec">
+      <h2>Plan</h2>
+      <label class="f"><span>Width (m)</span><input type="number" id="planWidth" min="0" step="any" inputmode="decimal" placeholder="unknown"></label>
+      <p class="info" id="planWidthNote" aria-live="polite"></p>
+    </section>
     <section>
       <h2>Objects <span id="objCount" class="muted"></span></h2>
       <ul id="list" class="list" role="listbox" aria-label="Objects"></ul>
@@ -74,12 +84,14 @@
   <h2>How to use it</h2>
   <ol>
     <li><b>Plan.</b> Open a PNG, JPG or SVG plan. All positions are stored relative to this image (0–1 across, 0–1 down), so use the same image in ARIADNE.</li>
+    <li><b>Scale.</b> <b>M</b>: click both ends of something whose length you know (the plan's scale bar, a wall you measured), then type that length in metres. Maker works out the plan's width in metres (under <b>Plan</b>), which ARIADNE needs. Shift keeps the line level or upright. A CSV with bounds also gives the width, and you can type it.</li>
     <li><b>Positions.</b> Import a CSV with columns <code>Loc_name, x_abs, y_abs, xmin, xmax, ymin, ymax</code> and optionally <code>Label, Source, IR_filename</code>. Coordinates are in your own units (for example metres), with <code>y</code> pointing up; the bounds are the plan's extent in the same units. A row with a <code>Source</code> also creates the link Source → Loc_name with that IR file. Or place nodes by hand with <b>N</b>.</li>
     <li><b>Paths.</b> <b>A</b> draws a main path, <b>S</b> a side path. Click to add points; points snap to nodes and other paths (hold Alt to place freely). A point dropped on a path becomes a shared junction. Finish with Enter, X, double-click or right-click; Backspace removes the last point; Esc cancels.</li>
     <li><b>Barriers.</b> <b>B</b> draws a line that blocks the impulse responses behind it from the listener (attenuation 1 = opaque, 0 = none).</li>
     <li><b>Links.</b> <b>L</b>: click the source, then the receiver (the same node twice for a co-located response), then type the IR file name and rotation in Properties.</li>
     <li><b>Edit.</b> <b>V</b> selects; drag a node or a path point to move it (unless locked). Delete or Backspace removes the selection. Cmd/Ctrl+Z undoes.</li>
     <li><b>Export.</b> Writes <code>irs.json</code>, <code>paths.json</code> and <code>barriers.json</code>. Fields that ARIADNE Maker does not edit are kept as they were loaded.</li>
+    <li><b>Preview.</b> <b>Preview in ARIADNE</b> opens your map in the ARIADNE engine in a new tab, inside your browser (nothing is uploaded). Choose your IR folder there to hear it.</li>
   </ol>
   <p>View: scroll to pan, pinch or Ctrl+scroll to zoom, Space+drag to pan. Source code, file formats and licence: <a href="https://github.com/lunavalentin/ARIADNE_Maker">github.com/lunavalentin/ARIADNE_Maker</a>.</p>
 </section>

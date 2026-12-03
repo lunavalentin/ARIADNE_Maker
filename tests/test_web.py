@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EX = os.path.join(ROOT, "examples")
 WRITE = "--write-example" in sys.argv
+ONLY = [a for a in sys.argv[1:] if a[:1] == "T" and a[1:].isdigit()]   # e.g. T28 T30: run only these
 TMP = tempfile.mkdtemp(prefix="ariadne_maker_test_")
 results = []
 
@@ -513,6 +514,182 @@ def t25(app):
     check(sw <= 400, f"page is {sw}px wide")
 
 
+@test("T26 Preview in ARIADNE opens the public engine and hands it the map and plan; other addresses are refused")
+def t26(app):
+    # the engine's page is replaced by a stand-in that asks for the data, as the real one does
+    stand_in = """<!doctype html><title>stand-in</title><script>
+      window.addEventListener('message', e => { if (e.source === opener) window.got = e.data; });
+      opener.postMessage({type: 'ariadne-preview-ready'}, '*');</script>"""
+    seen = []
+    def fulfil(route):
+        seen.append(route.request.url)
+        route.fulfill(status=200, body=stand_in, headers={"Content-Type": "text/html"})
+    app.ctx.route("https://lunavalentin.github.io/ARIADNE_Template/**", fulfil)
+    app.build_example()
+    with app.ctx.expect_page() as info:
+        app.pg.click("#btnPreview")
+    pv = info.value
+    pv.wait_for_function("window.got && window.got.type === 'ariadne-preview'", timeout=10000)
+    check(seen and seen[0] == "https://lunavalentin.github.io/ARIADNE_Template/index.html?preview", seen)
+    got = pv.evaluate("({n: got.irs.locations.length, links: got.irs.acoustic_links.length, paths: got.paths.paths.length, bars: got.barriers.length, blob: got.plan instanceof Blob, size: got.plan.size})")
+    exp = app.js("(() => { const d = window.ARIADNE_MAKER.buildExport(); return {n: d['irs.json'].locations.length, links: d['irs.json'].acoustic_links.length, paths: d['paths.json'].paths.length, bars: d['barriers.json'].length}; })()")
+    check(got["blob"] and got["size"] > 1000, got)
+    check(pv.evaluate("got.widthMetres") == 20, "plan width not sent to the preview")
+    check({k: got[k] for k in exp} == exp, (got, exp))
+    pv.close()
+    # ?ariadne= may only point to a local copy of the engine
+    for q, want in [("http://localhost:8001/", "http://localhost:8001/"), ("http://127.0.0.1:9/x", "http://127.0.0.1:9/x/"),
+                    ("https://example.com/", "https://lunavalentin.github.io/ARIADNE_Template/"), ("javascript:alert(1)", "https://lunavalentin.github.io/ARIADNE_Template/")]:
+        app.pg.goto(app.pg.url.split("?")[0] + "?ariadne=" + q)
+        got_url = app.js("window.ARIADNE_MAKER.ariadneURL()")
+        check(got_url == want, (q, got_url))
+
+
+@test("T27 Preview in ARIADNE without a plan explains what to do")
+def t27(app):
+    app.pg.click("#btnPreview")
+    check("Open a plan first" in app.dialog_text(), app.dialog_text())
+    app.press_dialog("ok")
+
+
+@test("T28 dragging a junction moves the point of every path on it, so the paths stay joined")
+def t28(app):
+    app.load_example()
+    app.draw("a", MAIN)
+    app.draw("s", SIDE)
+    j = app.S("S.items.find(i => i.type === 'SIDE_PATH').pts[0]")
+    app.key("v")
+    app.drag((j["x"] * 1000, j["y"] * 600), (j["x"] * 1000 + 20, j["y"] * 600 - 30))
+    main = app.S("S.items.find(i => i.type === 'MAIN_PATH').pts")
+    side = app.S("S.items.find(i => i.type === 'SIDE_PATH').pts")
+    check(side[0] != j, "the junction did not move")
+    check(side[0] in main, f"the paths came apart: side {side[0]}, main {main}")
+    app.key("Meta+z" if sys.platform == "darwin" else "Control+z")
+    check(app.S("S.items.find(i => i.type === 'SIDE_PATH').pts[0]") == j and j in app.S("S.items.find(i => i.type === 'MAIN_PATH').pts"), "undo did not restore the junction")
+
+
+@test("T29 bad entries in JSON files are named; mixed barrier attenuations are kept; an invalid property value is put back")
+def t29(app):
+    app.load_example()   # a plan, so clicks have positions
+    d = tempfile.mkdtemp(dir=TMP)
+    write(os.path.join(d, "irs.json"), json.dumps({"locations": [None, {"id": "A", "nx": 0.1, "ny": 0.1}], "acoustic_links": [7]}))
+    txt = app.open_json(d, ("irs.json",))
+    check("Nothing loaded" in txt and "location 1 is not an object" in txt and "link 1 is not an object" in txt, f"dialog {txt!r}")
+    app.press_dialog("ok")
+    # a Maker-written barrier whose two segments were given different attenuations by hand
+    write(os.path.join(d, "paths.json"), json.dumps({"paths": [[{"x": 0.1, "y": 0.5}, {"x": 0.9, "y": 0.5}]], "maker": {"paths": [{"name": "P", "type": "MAIN_PATH"}], "barriers": [{"name": "Wall", "segments": 2}]}}))
+    write(os.path.join(d, "barriers.json"), json.dumps([{"x1": 0.5, "y1": 0.2, "x2": 0.5, "y2": 0.4, "attenuation": 1}, {"x1": 0.5, "y1": 0.4, "x2": 0.6, "y2": 0.6, "attenuation": 0.3}]))
+    txt = app.open_json(d, ("paths.json", "barriers.json"))
+    if "Replace the current map" in txt:
+        app.press_dialog("replace"); app.dialog_text()
+    app.press_dialog("ok")
+    bars = app.js("window.ARIADNE_MAKER.buildExport()['barriers.json'].map(b => b.attenuation)")
+    check(bars == [1, 0.3], f"attenuations after loading: {bars}")
+    # an attenuation of 1.5 is refused, and leaving the field puts back the value kept
+    app.key("v")
+    app.click(500, 180)   # the first barrier segment, from (500, 120) to (500, 240) on the plan
+    uid = app.S("S.sel")
+    check(uid and app.S(f"S.items.find(i => i.uid === {json.dumps(uid)}).type") == "BARRIER", f"selected {uid}")
+    app.pg.fill("#pAtt", "1.5"); app.pg.press("#pAtt", "Tab"); app.pg.wait_for_timeout(50)
+    check(app.js("Number(document.getElementById('pAtt').value)") == 1, "the field still shows 1.5")
+    check(app.S(f"S.items.find(i => i.uid === {json.dumps(uid)}).attenuation") == 1, "the model changed")
+
+
+@test("T30 touch: a pinch zooms and adds no point; a tap adds a point; Download keeps the unsaved-work warning")
+def t30(app):
+    browser, base = app.ctx.browser, app.pg.url.split("?")[0]
+    app.close()
+    app.ctx = browser.new_context(viewport={"width": 1000, "height": 800}, has_touch=True, accept_downloads=True)
+    app.pg = app.ctx.new_page(); app.errors = []
+    app.pg.on("pageerror", lambda e: app.errors.append(str(e)))
+    app.pg.on("console", lambda m: app.errors.append(m.text) if m.type == "error" else None)
+    app.downloads = []; app.pg.on("download", lambda d: app.downloads.append(d))
+    app.pg.goto(base)
+    app.load_example()
+    app.key("a")
+    cdp = app.ctx.new_cdp_session(app.pg)
+    def touch(kind, pts):
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})
+    cx, cy = app.at(600, 120)
+    s0 = app.S("S.view.s")
+    touch("touchStart", [(cx - 30, cy)]); app.pg.wait_for_timeout(30)
+    touch("touchStart", [(cx - 30, cy), (cx + 30, cy)])
+    for k in range(1, 11):
+        touch("touchMove", [(cx - 30 - 3 * k, cy), (cx + 30 + 3 * k, cy)]); app.pg.wait_for_timeout(16)
+    touch("touchEnd", []); app.pg.wait_for_timeout(100)
+    s1 = app.S("S.view.s")
+    check(1.8 < s1 / s0 < 2.2, f"pinch zoom {s0} -> {s1}")
+    check(app.S("S.draft.length") == 0, f"the pinch added {app.S('S.draft.length')} point(s)")
+    tx, ty = app.at(600, 120)
+    touch("touchStart", [(tx, ty)]); touch("touchEnd", []); app.pg.wait_for_timeout(100)
+    check(app.S("S.draft.length") == 1, "a tap did not add a point")
+    app.key("Escape")
+    app.draw("a", MAIN)
+    app.export_download()
+    check(app.S("S.dirty") is True, "Download marked the work as saved")
+
+
+@test("T31 plan width: from the CSV bounds (20 m), typed by hand, kept in paths.json, sent to the preview")
+def t31(app):
+    app.load_example()
+    check(app.S("S.widthM") == 20 and app.js("document.getElementById('planWidth').value") == "20", app.S("S.widthM"))
+    check("CSV bounds" in app.js("document.getElementById('planWidthNote').textContent"), "note")
+    app.pg.fill("#planWidth", "-3"); app.pg.press("#planWidth", "Tab")
+    check(app.S("S.widthM") == 20, "an invalid width was taken")
+    app.pg.fill("#planWidth", "24.5"); app.pg.press("#planWidth", "Tab")
+    check(app.S("S.widthM") == 24.5 and app.S("S.widthFrom") == "typed", app.S("S.widthM"))
+    app.draw("a", MAIN)
+    app.pg.click("#btnExport")
+    txt = app.dialog_text()
+    check('"widthMetres": 24.5' in txt, txt)
+    app.press_dialog("cancel")
+    check(app.js("window.ARIADNE_MAKER.buildExport()['paths.json'].maker.planWidthMetres") == 24.5, "not in paths.json")
+    out = app.export_download()
+    app.pg.goto(app.pg.url)   # fresh page, then reopen the files
+    app.pg.wait_for_timeout(300)
+    txt = app.open_json(out)
+    app.press_dialog("ok")
+    check(app.S("S.widthM") == 24.5 and app.S("S.widthFrom") == "file", "width not restored from paths.json")
+
+
+@test("T32 scale tool: a 200 px line typed as 5 m makes the plan 25 m wide; kept over a CSV, saved and reopened, cleared by typing")
+def t32(app):
+    app.load_example()   # 1000 px plan, 20 m from the CSV
+    app.key("m")
+    check(app.S("S.tool") == "SCALE", "M does not choose the Scale tool")
+    app.click(100, 500); app.key("Escape")
+    check(app.S("S.scaleFrom") is None, "Esc did not cancel the line")
+    app.click(100, 500)
+    cx, cy = app.at(300, 520)
+    app.pg.keyboard.down("Shift"); app.pg.mouse.click(cx, cy); app.pg.keyboard.up("Shift")   # Shift keeps it level
+    txt = app.dialog_text()
+    check("200 pixels" in txt, txt)
+    app.pg.click("dialog[open] button[value='ok']")   # empty: refused, the dialog stays open
+    check(app.js("document.getElementById('dialog').open") and "more than 0" in app.dialog_text(), "an empty length was accepted")
+    app.pg.fill("#scaleMetres", "5"); app.pg.press("#scaleMetres", "Enter")
+    app.pg.wait_for_function("!document.getElementById('dialog').open")
+    sc = app.S("S.scale")
+    check(sc and sc["y1"] == sc["y2"] and sc["metres"] == 5, f"scale line {sc}")
+    # 25 m, up to the click landing on whole screen pixels (WebKit rounds them)
+    w = app.S("S.widthM")
+    check(abs(w - 25) < 0.125 and app.S("S.widthFrom") == "scale", app.S("[S.widthM, S.widthFrom]"))
+    check(float(app.js("document.getElementById('planWidth').value")) == w, "Width (m) not filled")
+    check("scale line (5 m)" in app.js("document.getElementById('planWidthNote').textContent"), "note")
+    # a CSV no longer overrides it, and says so
+    csv = write(os.path.join(TMP, "extra.csv"), "Loc_name,x_abs,y_abs,xmin,xmax,ymin,ymax\nX9,10,6,0,20,0,12\n")
+    txt = app.import_csv(csv)
+    app.press_dialog("ok")
+    check(app.S("S.widthM") == w and "scale line" in txt, f"CSV replaced the scale ({app.S('S.widthM')}): {txt}")
+    check(app.js("window.ARIADNE_MAKER.buildExport()['paths.json'].maker.scaleLine.metres") == 5, "scale line not in paths.json")
+    out = app.export_download()
+    app.pg.goto(app.pg.url); app.pg.wait_for_timeout(300)
+    app.open_json(out); app.press_dialog("ok")
+    check(app.S("S.widthFrom") == "scale" and app.S("S.scale.metres") == 5 and app.S("S.widthM") == w, "scale line not restored")
+    # typing a width replaces the scale line
+    app.pg.fill("#planWidth", "30"); app.pg.press("#planWidth", "Tab")
+    check(app.S("S.scale") is None and app.S("S.widthFrom") == "typed", "typed width kept the old scale line")
+
+
 # ------------------------------------------------------------------ runner
 
 def main():
@@ -529,6 +706,8 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for fn in TESTS:
+                if ONLY and fn.test_name.split()[0] not in ONLY:
+                    continue
                 app = App(browser, base)
                 try:
                     fn(app)

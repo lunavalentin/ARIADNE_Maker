@@ -31,6 +31,13 @@ Each test opens the page in headless Chromium, drives it with mouse clicks and k
 | T23 | A locked node can't be dragged; once unlocked it moves, and the path point on it moves with it. |
 | T24 | The export check reports a link without an IR file and a path that touches no other path. |
 | T25 | At phone width (400 px) the page does not scroll sideways. |
+| T26 | **Preview in ARIADNE** opens the public engine's address and hands it the plan (as an image file) and the same data as Export; `?ariadne=` accepts only local addresses. |
+| T27 | **Preview in ARIADNE** without a plan says to open one first. |
+| T28 | Dragging a junction point (Select tool) moves it on both paths, which stay joined; undo puts it back. |
+| T29 | JSON entries that are not objects are refused and named; a Maker barrier with two attenuations keeps both; an attenuation of 1.5 is refused and the field shows the value kept. |
+| T30 | With a touch screen, a pinch zooms by the fingers' spread and adds no point, and a tap adds one; after **Download** the page still warns about unsaved work. |
+| T31 | **Plan → Width (m)** is 20 from the example CSV's bounds; an invalid value is refused; a typed width shows in the export dialog, is written to `paths.json` and comes back when the files are reopened; T26 also checks that the preview receives it. |
+| T32 | **Scale tool**: M chooses it, Esc cancels the first end; a level (Shift) line of 200 px typed as 5 m makes the plan 25 m wide and fills Width (m); an empty length is refused and the dialog stays open; a later CSV keeps the scale width and says why; the line is written to `paths.json`, comes back on reopening, and typing a width removes it. |
 
 ## By hand (after publishing)
 
@@ -43,3 +50,4 @@ These can't be automated here: real browsers other than Chromium, the trackpad, 
 5. **Drag and drop.** Drop a plan, a CSV file and three JSON files onto the page.
 6. **Your own data, on a copy, never in the repository.** Copy a site's `irs.json`, `paths.json`, `barriers.json` and its plan to a scratch folder, then open them. Expected: the positions line up with the plan. Export, then compare with the originals: the only differences should be the added `maker` block and the key order.
 7. **GitHub.** The README renders, its preview image shows, and the Pages link opens the tool.
+8. **Preview.** Once the ARIADNE template is online, press **Example**, then **Preview in ARIADNE**. Expected: a new tab with the same map; choosing a folder of IR files there lets you hear it.

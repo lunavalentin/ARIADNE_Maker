@@ -58,6 +58,7 @@
         "name": "Barrier 1",
         "segments": 1
       }
-    ]
+    ],
+    "planWidthMetres": 20
   }
 }

@@ -19,18 +19,20 @@ Open the page and press **Example**. This loads a fictional two-chamber plan (20
 ## Workflow
 
 1. **Plan.** Open a PNG, JPG or SVG plan, or drop it onto the page. ARIADNE Maker stores every position relative to this image (0 to 1 across, 0 to 1 down), so ARIADNE must show the same image or one with the same framing.
-2. **Measurement positions.** Import a CSV file (format below), or place nodes by hand with **N**.
-3. **Paths.** Draw the main path with **A** and side paths with **S**:
+2. **Scale.** With **M**, click both ends of something whose length you know (the plan's scale bar, a wall you measured), then type that length in metres. ARIADNE Maker works out the plan's width in metres and fills **Plan → Width (m)**, which ARIADNE needs (`map.widthMetres` in its `config.json`). **Shift** keeps the line level or upright. The line stays on the plan, labelled, until you draw another, and comes back when the files are reopened. A CSV with bounds also gives the width (below), and you can type it.
+3. **Measurement positions.** Import a CSV file (format below), or place nodes by hand with **N**.
+4. **Paths.** Draw the main path with **A** and side paths with **S**:
    - each click adds a point;
    - points snap to nodes and to other paths;
    - a point dropped on another path becomes a shared junction, which is what lets ARIADNE's walking animation move from one path to the other;
    - hold **Alt** to place a point without snapping;
    - finish with **Enter**, **X**, a double-click or a right-click;
    - **Backspace** removes the last point and **Esc** cancels.
-4. **Barriers.** Draw them with **B**. A barrier reduces the weight of the impulse responses behind it, as heard from the listener. Its *attenuation* runs from 1 (fully blocked) to 0 (no effect).
-5. **Links.** With **L**, click a source node and then a receiver node. Then type the impulse-response file name, and the rotation if needed, in Properties. Clicking the same node twice makes a co-located response.
-6. **Edit.** **V** selects, and dragging moves a node or a path point. Imported and loaded objects are locked against accidental moves; untick *Locked* in Properties to move them. Renaming a node renames it in its links too. **Delete** removes the selection, and **Cmd/Ctrl+Z** undoes.
-7. **Export.** **Export JSON** checks the map before writing the files. It reports links without a file, nodes that no link uses, and paths that touch no other path. It then downloads the three files, or, in Chrome and Edge, saves them into a folder you choose; it asks before replacing files that are already there.
+5. **Barriers.** Draw them with **B**. A barrier reduces the weight of the impulse responses behind it, as heard from the listener. Its *attenuation* runs from 1 (fully blocked) to 0 (no effect).
+6. **Links.** With **L**, click a source node and then a receiver node. Then type the impulse-response file name, and the rotation if needed, in Properties. Clicking the same node twice makes a co-located response.
+7. **Edit.** **V** selects, and dragging moves a node or a path point. Imported and loaded objects are locked against accidental moves; untick *Locked* in Properties to move them. Renaming a node renames it in its links too. **Delete** removes the selection, and **Cmd/Ctrl+Z** undoes.
+8. **Export.** **Export JSON** checks the map before writing the files. It reports links without a file, nodes that no link uses, and paths that touch no other path. It then downloads the three files, or, in Chrome and Edge, saves them into a folder you choose; it asks before replacing files that are already there.
+9. **Preview.** **Preview in ARIADNE** opens your map in the [ARIADNE template](https://github.com/lunavalentin/ARIADNE_Template) engine, in a new tab, before you copy any file. The map goes from this tab to the other one inside your browser; nothing is uploaded. To hear it there, choose the folder that holds your impulse-response files. The preview uses the example's other settings, and the plan width from **Plan → Width (m)** (100 m if it is empty), so it is a quick check of the map, not your final site. To test with a copy of the engine on your computer, add `?ariadne=http://localhost:PORT/` to Maker's address (only local addresses are accepted).
 
 To continue later, open the three JSON files with **Open JSON**, together with the same plan.
 
@@ -48,6 +50,8 @@ One row per measurement position. Column order does not matter, and Excel's UTF-
 | `IR_filename` | no | Impulse-response file of that link. Without `Source` it is not used. |
 
 The position on the plan is `nx = (x_abs − xmin) / (xmax − xmin)` and `ny = 1 − (y_abs − ymin) / (ymax − ymin)`.
+
+The import also fills **Plan → Width (m)** with `xmax − xmin`, assuming the CSV is in metres; change it if it is not. A width set with the Scale tool or typed by hand is kept; if the CSV bounds disagree with a scale line by more than 2 %, the import says so. ARIADNE needs that width in its `config.json` (`map.widthMetres`), and the export dialog shows the line to copy. If the bounds do not have the plan image's proportions, the import says so.
 
 If any row has a problem, nothing is imported, and the message lists every problem by row number (as in a spreadsheet, with the header as row 1). The checks:
 - a value that is not a number;
@@ -83,11 +87,11 @@ All coordinates are relative to the plan image: `x` (or `nx`) runs from 0 at the
 ```json
 {
   "paths": [ [ { "x": 0.15, "y": 0.5 }, { "x": 0.3, "y": 0.416667 } ] ],
-  "maker": { "paths": [ { "name": "Main path 1", "type": "MAIN_PATH" } ], "barriers": [ { "name": "Barrier 1", "segments": 1 } ] }
+  "maker": { "paths": [ { "name": "Main path 1", "type": "MAIN_PATH" } ], "barriers": [ { "name": "Barrier 1", "segments": 1 } ], "planWidthMetres": 20, "scaleLine": { "x1": 0.05, "y1": 0.9333, "x2": 0.3, "y2": 0.9333, "metres": 5 } }
 }
 ```
 
-`paths` holds one list of points per path. ARIADNE ignores the `maker` block; ARIADNE Maker uses it to restore names, side-path types and multi-segment barriers when the files are opened again.
+`paths` holds one list of points per path. ARIADNE ignores the `maker` block; ARIADNE Maker uses it to restore names, side-path types, multi-segment barriers, the plan width and the scale line (plan-relative ends and its length in metres, present only when the width comes from it) when the files are opened again.
 
 **`barriers.json`**
 
@@ -105,10 +109,11 @@ ARIADNE also needs its own `config.json` (title, plan image, audio folders, test
 
 | Key | Action |
 |---|---|
-| V A S B N L | Select, Main path, Side path, Barrier, Node, IR link |
+| V A S B N L M | Select, Main path, Side path, Barrier, Node, IR link, Scale |
+| Shift (held) | Keep the scale line level or upright |
 | Enter, X, double-click, right-click | Finish the shape being drawn |
 | Backspace | Remove the last point (while drawing), or delete the selection |
-| Esc | Cancel the shape or the pending link, or deselect; in a text field, leave the field |
+| Esc | Cancel the shape, the pending link or the scale line, or deselect; in a text field, leave the field |
 | Alt (held) | Place a point without snapping |
 | Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z | Undo, redo |
 | + − 0 | Zoom in, zoom out, fit the plan |
@@ -151,3 +156,5 @@ ARIADNE Maker by Luna Leila Valentin. Please credit it as "ARIADNE Maker by Luna
 You may use, modify and publish it for non-commercial work, such as research, teaching, heritage outreach and art, without asking. Commercial use needs written permission. The plans, positions, impulse responses and data files you make with it remain yours. See [LICENSE](LICENSE).
 
 ARIADNE Maker replaces an earlier Python/Tkinter version of the tool, and reads and writes the same file formats.
+
+The page loads the fonts Outfit and Inter from Google Fonts (SIL Open Font License 1.1); without a connection it uses the system font. Nothing else is loaded from elsewhere, and your files never leave your computer.
