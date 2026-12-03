@@ -1,0 +1,78 @@
+{
+  "locations": [
+    {
+      "id": "S1",
+      "Label": "Source, chamber A",
+      "nx": 0.15,
+      "ny": 0.5
+    },
+    {
+      "id": "R1",
+      "Label": "Chamber A, centre",
+      "nx": 0.3,
+      "ny": 0.416667
+    },
+    {
+      "id": "R2",
+      "Label": "Narrowing",
+      "nx": 0.475,
+      "ny": 0.5
+    },
+    {
+      "id": "R3",
+      "Label": "Chamber B, entrance",
+      "nx": 0.65,
+      "ny": 0.5
+    },
+    {
+      "id": "R4",
+      "Label": "Chamber B, far end",
+      "nx": 0.825,
+      "ny": 0.416667
+    },
+    {
+      "id": "S2",
+      "Label": "Source, chamber B",
+      "nx": 0.85,
+      "ny": 0.666667
+    }
+  ],
+  "acoustic_links": [
+    {
+      "source": "S1",
+      "receiver": "R1",
+      "file": "S1_R1.wav",
+      "rotation": 0
+    },
+    {
+      "source": "S1",
+      "receiver": "R2",
+      "file": "S1_R2.wav",
+      "rotation": 0
+    },
+    {
+      "source": "S1",
+      "receiver": "R3",
+      "file": "S1_R3.wav",
+      "rotation": 0
+    },
+    {
+      "source": "S1",
+      "receiver": "R4",
+      "file": "S1_R4.wav",
+      "rotation": 0
+    },
+    {
+      "source": "S2",
+      "receiver": "S2",
+      "file": "S2_S2.wav",
+      "rotation": 0
+    },
+    {
+      "source": "S2",
+      "receiver": "R4",
+      "file": "S2_R4.wav",
+      "rotation": 0
+    }
+  ]
+}

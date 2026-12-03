@@ -1,0 +1,19 @@
+# Never commit real site data: only the fictional example in examples/ belongs here.
+*.wav
+*.flac
+*.aiff
+*.sofa
+*.zip
+/data/
+/site_data/
+/private/
+
+# Python and test leftovers
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/

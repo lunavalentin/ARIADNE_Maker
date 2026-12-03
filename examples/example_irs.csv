@@ -1,0 +1,7 @@
+Loc_name,x_abs,y_abs,Label,Source,IR_filename,xmin,xmax,ymin,ymax
+S1,3,6,"Source, chamber A",,,0,20,0,12
+R1,6,7,"Chamber A, centre",S1,S1_R1.wav,0,20,0,12
+R2,9.5,6,Narrowing,S1,S1_R2.wav,0,20,0,12
+R3,13,6,"Chamber B, entrance",S1,S1_R3.wav,0,20,0,12
+R4,16.5,7,"Chamber B, far end",S1,S1_R4.wav,0,20,0,12
+S2,17,4,"Source, chamber B",S2,S2_S2.wav,0,20,0,12

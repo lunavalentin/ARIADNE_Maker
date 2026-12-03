@@ -1,0 +1,63 @@
+{
+  "paths": [
+    [
+      {
+        "x": 0.15,
+        "y": 0.5
+      },
+      {
+        "x": 0.3,
+        "y": 0.416667
+      },
+      {
+        "x": 0.379774,
+        "y": 0.454654
+      },
+      {
+        "x": 0.475,
+        "y": 0.5
+      },
+      {
+        "x": 0.65,
+        "y": 0.5
+      },
+      {
+        "x": 0.825,
+        "y": 0.416667
+      }
+    ],
+    [
+      {
+        "x": 0.379774,
+        "y": 0.454654
+      },
+      {
+        "x": 0.33,
+        "y": 0.716667
+      },
+      {
+        "x": 0.15,
+        "y": 0.733333
+      }
+    ]
+  ],
+  "maker": {
+    "note": "Written by ARIADNE Maker so it can restore names and types; ARIADNE ignores this block.",
+    "paths": [
+      {
+        "name": "Main path 1",
+        "type": "MAIN_PATH"
+      },
+      {
+        "name": "Side path 1",
+        "type": "SIDE_PATH"
+      }
+    ],
+    "barriers": [
+      {
+        "name": "Barrier 1",
+        "segments": 1
+      }
+    ]
+  }
+}
